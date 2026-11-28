@@ -80,17 +80,14 @@ body.live .fig canvas{opacity:1}
 .pl.on s u::after{background:var(--accent)}
 @keyframes blip{50%{opacity:.15}}
 
-/* four drawings under the model, cards in the Primer greys */
+/* four drawings under the model: white cards, a light blue dot grid behind the drawing, the caption under a rule */
 .figs{position:absolute;left:78px;top:1112px;width:873px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-/* old plates: cream stock, ink dust, slow stains of age, the edges a touch darker */
-.figc{position:relative;padding-top:8px;background:#F2E7CE;border:1px solid #DCCDAB;overflow:hidden;
-  box-shadow:inset 0 0 22px rgba(140,100,40,.10),inset 0 0 3px rgba(140,100,40,.12)}
-.figc::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:url(assets/grain.png) 0 0/128px 128px,url(assets/mottle.png) var(--mp,0 0)/440px 440px}
-.figc:nth-child(2){--mp:-120px -60px}.figc:nth-child(3){--mp:-260px -180px}.figc:nth-child(4){--mp:-60px -250px}
+.figc{position:relative;background:#FFFFFF;border:1px solid #D0D7DE;overflow:hidden}
+.figc .draw{padding:7px 6px 3px;border-bottom:1px solid #D0D7DE;
+  background:radial-gradient(circle,#A9D9EC .75px,transparent 1.05px) 5px 5px/10px 10px,linear-gradient(#FFFFFF,#F7FBFD)}
 .figc svg{display:block;width:100%;height:auto;aspect-ratio:200/150}
-.figc p{padding:4px 9px 10px;font:400 10.3px/14px var(--sans);color:#6E6253;height:54px;overflow:hidden}
-.figc p b{font-weight:600;color:#2B2520}
+.figc p{padding:6px 9px 8px;font:400 10.3px/14px var(--sans);color:#656D76;height:58px;overflow:hidden}
+.figc p b{font-weight:600;color:#1F2328}
 
 /* footer */
 .foot{position:absolute;left:78px;right:79px;top:1390px;display:flex;justify-content:space-between;align-items:baseline;font:400 10.9px/13px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
@@ -120,7 +117,7 @@ body.live .fig canvas{opacity:1}
 
     <section class="about">
       <h2>Can a cell ride a track it never touches?</h2>
-      <p>A globe of culture medium sits on a superconducting disc chilled to 77 K. The field of the magnet track is pinned inside the disc, so the cup locks 12 mm above the rail and laps the oval with no contact and no drag. The cell inside feels no bump: it reads a gene, builds the protein, burns sugar and ships the cargo out.</p>
+      <p>A globe of culture medium rides a superconducting disc at 77 K, locked 12 mm over a magnet track with no contact and no drag. A scan arm follows it round the lap and reads the cell while it works: a gene read out, a protein built, sugar burned, cargo shipped.</p>
     </section>
 
     <ul class="badges">
@@ -143,13 +140,13 @@ body.live .fig canvas{opacity:1}
     </ol>
 
     <section class="figs" aria-label="Four drawings: flux pinned in a superconductor, the track from above, a nuclear pore, ATP synthase">
-      <figure class="figc"><svg viewBox="0 0 200 150"></svg>
+      <figure class="figc"><div class="draw"><svg viewBox="0 0 200 150"></svg></div>
         <p><b>Flux pinned in the disc.</b> 1 superconductor, 2 vortex, 3 pinning site, 4 magnet, 5 field line.</p></figure>
-      <figure class="figc"><svg viewBox="0 0 200 150"></svg>
+      <figure class="figc"><div class="draw"><svg viewBox="0 0 200 150"></svg></div>
         <p><b>The track from above.</b> 1 magnet lane, 2 steel strip, 3 cup under the globe, 4 vapour, 5 dewar.</p></figure>
-      <figure class="figc"><svg viewBox="0 0 200 150"></svg>
+      <figure class="figc"><div class="draw"><svg viewBox="0 0 200 150"></svg></div>
         <p><b>A nuclear pore.</b> 1 double membrane, 2 pore ring, 3 basket, 4 mRNA on its way out, 5 ribosome.</p></figure>
-      <figure class="figc"><svg viewBox="0 0 200 150"></svg>
+      <figure class="figc"><div class="draw"><svg viewBox="0 0 200 150"></svg></div>
         <p><b>ATP synthase at work.</b> 1 inner membrane, 2 c ring, 3 stalk, 4 head, 5 ATP, three every turn.</p></figure>
     </section>
 

@@ -7,7 +7,8 @@
 <p align="center"><b>Can a cell ride a track it never touches?</b></p>
 
 <p align="center">
-A glass globe with one living cell inside, riding a superconducting cup round an oval of magnets.<br>
+A glass globe with one living cell inside, riding a superconducting cup round an oval of magnets,<br>
+in a cryo station with a scan arm that follows it and zooms right down to the molecules.<br>
 Built in code and running live in three.js, on a 25 second loop.
 </p>
 
@@ -35,7 +36,11 @@ Built in code and running live in three.js, on a 25 second loop.
 
 ## What it is
 
-One HTML file that opens offline. On a white sheet lies a quantum levitation track: an oval of nickel magnets in three lanes with steel strips between them, a graphite bed on chrome posts, a long plinth with a front panel, and a small dewar of liquid nitrogen at the back with a hose to the bed.
+One HTML file that opens offline. On a white sheet stands a cryo maglev station, built part by part like a machine tool. A long plinth with a black epoxy top carries a quantum levitation track: an oval of nickel magnets in three lanes with steel strips between them, a graphite bed on chrome posts.
+
+Behind it stands the console: a touch screen with live charts (the lap, the disc temperature, the field, the cell's counters, the log), an e stop, a key switch, selectors and lit buttons, a rack of six magnet drivers with running LEDs, three gauges with moving needles and LED readouts under them, a row of lamps, guarded toggles, a bar graph per lane, a stack light and a filter unit with a turning fan. On its top runs the scan arm: a carriage on a rail, driven by a turning lead screw, its cables in a drag chain, with a telescopic ram that reaches out over the globe and a scan head with galvo mirrors, an objective, a ring light and a laser that draws a small figure on the glass.
+
+Round the track: a media station with a peristaltic pump turning, two bottles of medium and a flow meter with a riding float; a cryo manifold off the dewar with two hand valves, a gauge, a relief valve and frosted pipe; a gap sensor on a clamp stand whose red laser finds the cup as it passes; a camera on a tripod with its record light; cables from the console to all of it.
 
 Over the magnets hovers a white foam cup with a black superconducting disc in its floor. The nitrogen keeps the disc at 77 K, under the point where it turns superconducting, so the field of the magnets cannot move through it except in thin pinned vortices. The cup locks 12 mm over the rail and rides the oval with nothing touching it. A cradle on the cup carries a glass globe of medium, and in the globe lives one cell.
 
@@ -43,11 +48,13 @@ The cup never slows. One lap takes the whole loop, 1.34 m in 25 s, and the camer
 
 Nitrogen vapour spills over the rim of the cup and trails behind it round the track. The magnets near the cup take the colours of the cell, and a ring of light sits under it where the field is pinned.
 
-Under the 3D panel, three plates count it live (bases read, ATP made, the gap under the cup) and four textbook drawings move on the same clock.
+Under the 3D panel, three plates count it live (bases read, ATP made, the gap under the cup) and four drawings on white cards with a light blue dot grid move on the same clock.
 
 ## The cell
 
 The cell is a picture made 3D. The reference art is laid on a relief that has the cell's real shape: a dome, the raised membrane at the rim, the nucleus as a sphere, the mitochondria, the Golgi and the vesicles standing out, and fine relief from the picture's own contrast. Seen from the front it is the picture one to one; turned, it catches the light like an object and has a back. In the globe it turns to face whoever looks, so the picture always reads.
+
+Over the picture lies a molecular layer of real 3D parts, each one read out of the picture by `tools/cellpoints.py` so it sits exactly where the picture draws it: golden beads on their strings, raspberry clusters of atoms, chromatin as a linked network with a nucleolus at its heart, mRNA leaving through twenty nuclear pores, ribosomes on the ER and a flow inside it, molecules everywhere, cargo inside the vesicles, ATP thrown off the mitochondria, buds leaving the Golgi, microtubules with motors walking cargo along them, channels in the membrane. Close to nine thousand atoms in two draws, all of them moving. From far away it reads as the picture; a close zoom finds molecules instead of pixels.
 
 The parts of the cell move against each other: the mitochondria slide and turn, the Golgi swells, the vesicles circle, the nucleus swirls, a wave runs along the ER and the cytoplasm shivers. The picture is read through a warp that follows them, so it stays the picture, and on the first frame every part is exactly where it is drawn.
 
@@ -59,7 +66,7 @@ On top of that: colour that flows round the membrane and across the inside, a gl
 |---|---|
 | 0 to 0.4 s | The whole track in view, the globe at the front, the cup already moving. |
 | 0.4 to 2.5 s | A band of light runs down the model and the colours of the cell pour round its membrane. |
-| 2.5 to 17.5 s | Six stations of 2.5 s, riding along beside the globe: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. Each one starts wide, zooms onto its organelle with the lens and the camera together, creeps closer, then pops back out on the bar. The track streams past behind it. |
+| 2.5 to 17.5 s | Six stations of 2.5 s, riding along beside the globe: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. Each one starts with the whole cell, punches right in until the organelle and its molecules fill the frame, settles, orbits and rolls while it creeps closer, then pulls back out on the bar. |
 | 17.5 to 22.5 s | The camera pulls back while the cup leans through the far bend, dives onto the cup and the vapour, and pulls back out. A second band of light runs the length of the track. |
 | 22.5 to 25 s | Home along the front straight. The last frame meets the first, so the loop has no seam. |
 
@@ -71,7 +78,7 @@ On top of that: colour that flows round the membrane and across the inside, a gl
 
 ## The drawings
 
-In the terminal they are printed on old cream stock. Here they are in a clean set from the same code: `tools/plates.mjs` only swaps the palette.
+The same white cards with a light blue dot grid as on the page, from the same code (`tools/plates.mjs`).
 
 | | |
 |---|---|
@@ -127,6 +134,8 @@ Every sound is made in `sound/synth.py` from sines, saws and noise: `pip install
 - Built for 60 fps on a MacBook M4. The page watches its own frame times and steps down a six tier ladder (resolution, MSAA, AO) if frames keep running over 21 ms.
 - The cell is one displaced plane and a few instanced layers, not thousands of meshes.
 - The magnets are one instanced mesh whose colours are set per block each frame. The vapour is one set of points, worked out on the CPU from where the cup was when each puff left it.
+- The molecular layer is two instanced draws whose motion runs on the GPU; the first frame is about 2.2 M triangles. The station is merged per material, and lamps, LEDs and bar graphs are instanced.
+- Shadows come from one 4096 map; the cell maps are 2048 so a close zoom stays crisp.
 - Ambient occlusion runs at half resolution.
 - One clock drives everything, and every period divides 25 s, which is why the loop closes exactly.
 
@@ -137,6 +146,10 @@ Every sound is made in `sound/synth.py` from sines, saws and noise: `pip install
 | `terminal/page.html` | The sheet: header, badges, plates, drawings, footer and all the CSS. |
 | `terminal/src/main.js` | Renderer, the ride, the globe, the camera that follows it, callouts, plates and the clock. |
 | `terminal/src/cell.js` | The cell: the relief, the back, the vesicles, bubbles and specks, the colour flow. |
+| `terminal/src/micro.js` | The molecular layer on top of the picture, and its motion. |
+| `terminal/src/warp.js` | How the organelles move against each other, shared by the picture and the molecules. |
+| `terminal/src/rig.js` | The station: console, scan arm, drag chain, media, cryo manifold, stands, cables. |
+| `terminal/src/ui.js` | The touch screen, gauge faces, LED readouts, plates and hazard tape, drawn on canvases. |
 | `terminal/src/model.js` | The track: plinth and front panel, bed and posts, magnets and strips, dewar and hose, the cup and its cradle. The path of the lap. |
 | `terminal/src/fog.js` | The nitrogen vapour off the cup and the dewar. |
 | `terminal/src/geo.js`, `mats.js`, `env.js` | Geometry helpers, materials and glass, the studio light. |
@@ -145,7 +158,7 @@ Every sound is made in `sound/synth.py` from sines, saws and noise: `pip install
 | `terminal/src/figures.js` | The four drawings and their motion. |
 | `terminal/src/text.js` | Every word the 3D panel and the footer show. |
 | `terminal/assets/cell/` | The cell maps: colour, mask, depth, normals, and where the parts sit. |
-| `tools/` | Build, capture, drawings, cell maps. |
+| `tools/` | Build, capture, drawings, cell maps, and `cellpoints.py`, which reads the parts out of the picture. |
 | `sound/` | The soundtrack and the script that makes it. |
 | `prompt.md` | The brief that builds all of this from a blank sheet. |
 

@@ -41,13 +41,17 @@ Flat and square, 24 px tall, no icons, no radius, white Inter 11.6 px. Name half
 
 The oval lies left to right, so the whole model is wide and fills the panel. On the first frame the whole track is in view and fills almost all of the panel, the globe large at the front in the middle; the paper still shows round it.
 
-- A long plinth, 7 × 4.3, on rubber feet, with a groove round its top. Front panel: a small screen (`77.4 K` and how far round the lap the cup is), two knurled knobs, a toggle, ten LEDs that chase in rainbow colours, a label plate.
+- A long plinth, 7.8 × 4.6, on rubber feet, a black epoxy work top set into white enamel. Front panel: a small screen (`77.4 K` and how far round the lap the cup is), two knurled knobs, a toggle, ten LEDs that chase in rainbow colours, a label plate.
 - A graphite bed in the shape of a stadium (two straights of 2.6, bends of radius 1.3) on six chrome posts, chrome lips on both edges, a brushed island inside the oval.
 - Three lanes of nickel magnets, spaced evenly along each lane so the blocks never overlap in the bends, steel strips between the lanes.
 - A small dewar of liquid nitrogen at the back corner, banded, with a lid, a brass vent and a rubber hose down to a fitting on the bed.
 - The cup: white foam round a black superconducting disc, nitrogen inside it, a frosty rim, a red LED. On top a chrome collar the globe rests on, three stays up to a cradle ring round the globe, a chrome cap on the globe's neck.
 
-Look: anodised aluminium, chrome, nickel, graphite, foam, frost, rubber, PBR materials, a studio environment, soft shadows, ambient occlusion.
+- Behind the track, a console 7.9 wide and 3.3 tall, built like a machine tool: three doors with seams, hinges, handles and louvres. Left: a touch screen with live charts (the oval with the cup on it, the disc temperature, the field, the cell's counters, the log), an e stop on a yellow plate, a key switch, two selectors with scales, four lit buttons. Centre: a rack of six magnet drivers with running LEDs, a nameplate, a perforated intake. Right: three gauges with moving needles under glass, LED readouts, a row of lamps, guarded toggles, a bar graph per lane, hazard tape.
+- On top: a stack light, a filter unit with a fan turning behind its guard, and the scan arm: a carriage on a rail driven by a turning lead screw, its cables in a drag chain laid out every frame, a telescopic ram that reaches out over the globe wherever it is, and a scan head with galvo mirrors that twitch, an objective, a ring light and a laser that draws a small figure on the glass.
+- Round the track: a peristaltic pump with a turning rotor and two bottles of medium, a flow meter with a riding float, a cryo manifold off the dewar with hand valves, a gauge and frosted pipe, a gap sensor on a clamp stand whose laser finds the cup, a camera on a tripod with its record light, cables from the console to everything.
+
+Look: sprayed enamel with orange peel, painted cast iron, anodised and brushed metal, chrome, nickel, graphite, epoxy, foam, frost, rubber, printed labels, PBR materials, a studio environment, one 4096 shadow map, ambient occlusion.
 
 ## 4. The ride
 
@@ -62,6 +66,7 @@ Look: anodised aluminium, chrome, nickel, graphite, foam, frost, rubber, PBR mat
 - Lay the picture on a densely subdivided plane displaced by the depth, with the normals for gloss and the picture as emitted light, so it reads exactly as drawn and still catches the light when it turns. Behind it, the back half of a sphere wearing the membrane band of the picture.
 - The cell turns in the globe to face the camera wherever it is, with a slow sway, so the picture always reads.
 - Add, in 3D: glass over every vesicle of the picture, bubbles on the surface, fine specks drifting in the medium.
+- Lay a molecular layer over the picture, read out of the picture by a script so every piece sits where the picture draws it: golden beads with strings between them, raspberry clusters as caps of atoms, chromatin as a linked network with a nucleolus, mRNA out of the nuclear pores, ribosomes on the ER and a flow inside it, molecules everywhere, cargo in the vesicles, ATP off the mitochondria, buds off the Golgi, microtubules with motors walking cargo, channels in the membrane. All of it moves, on the GPU, and follows the same warp as the organelles.
 - Keep it alive: colour flows round the membrane and in a slow hue wave across the inside, a glint crosses the cell every 5 s, bright specks twinkle, the nucleus breathes, a slow swell runs round the rim.
 - Make the parts move against each other: read every map through a warp so the mitochondria slide and turn, the Golgi swells, the vesicles circle (their glass follows), the nucleus swirls, a wave runs along the ER and the cytoplasm shivers. Every motion is zero at t = 0, so the first frame is the picture exactly.
 - Use a neutral tone curve (Khronos PBR Neutral) so the colours stay as saturated as the picture.
@@ -72,7 +77,7 @@ Look: anodised aluminium, chrome, nickel, graphite, foam, frost, rubber, PBR mat
 |---|---|
 | 0 to 0.4 s | The whole track, the globe at the front, the cup already moving right. |
 | 0.4 to 2.5 s | A band of light runs down the whole model, and the colours of the cell pour round its membrane. |
-| 2.5 to 17.5 s | Six stations of 2.5 s: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. The camera rides along beside the globe, from outside the oval. Each station starts wide (the whole globe, the cup and the track in frame), zooms onto its organelle with the lens (18° to 14.5°) and the distance together, creeps closer, then pops back out on the bar; the paper still shows past the edge of the cell. |
+| 2.5 to 17.5 s | Six stations of 2.5 s: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. The camera rides along beside the globe, from outside the oval. Each station starts with the whole cell, punches right in until the organelle and its molecules fill the frame (lens and distance together), settles, orbits and rolls a few degrees while it creeps closer, then pulls back out on the bar. |
 | 17.5 to 22.5 s | The camera pulls back to a three quarter view while the cup leans through the far bend, dives onto the cup, the frost and the vapour, and pulls back out. A second band of light at the start. |
 | 22.5 to 25 s | Home along the front straight to the first frame. |
 
@@ -99,7 +104,7 @@ Read is lit on the first three stations, Burn on the next two, Float on the memb
 
 ## 9. Four drawings
 
-Textbook plates in SVG, 200 × 150 each, numbered leaders, captions under them, square corners, no header bars. Printed on old stock: `#F2E7CE`, a `#DCCDAB` border, sepia ink `#2B2520`, fine ink dust and slow stains of age, edges a touch darker.
+Textbook plates in SVG, 200 × 150 each, numbered leaders, captions under them, square corners, no header bars. White cards with a `#D0D7DE` border and a light blue dot grid (`#A9D9EC`) behind the drawing, the caption under a rule; ink `#1F2328`, the teal of the mark for what is lit.
 
 1. **Flux pinned in the disc.** A hatched superconductor over a row of N and S magnets, the field running in low arches between the poles and through the disc only in pinned vortices that spin; the disc bobs on them, a 12 mm gap marked.
 2. **The track from above.** The three lanes and the strips, the dewar and its hose, the cup and the outline of the globe where they are on the lap right now, in step with the 3D panel, vapour puffs trailing behind, marks running round ahead.

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { Part, lathe, cyl, cylAlong, rbox, torus, sphere, route, polyTube, boltGeo, screwGeo, matAt, V3 } from './geo.js';
 
+export const TABLE = { W: 7.8, D: 4.6 };   // the plinth
 export const LS = 2.6;                 // length of each straight
 export const RT = 1.3;                 // radius of the bends, on the centre line
 export const LANE = 0.32;              // spacing of the three magnet lanes
@@ -97,9 +98,11 @@ export function buildInstrument(mats) {
   // ---------- plinth: long, on feet, with a front panel: screen, knobs, toggle, LEDs, a label ----------
   {
     const p = P('base');
-    const W = 7.0, D = 4.3, H = 0.3, y0 = 0.04;
-    p.add(rbox(W, H, D, 0.1, [0, y0, 0], 4), 'paint');
-    p.add(rbox(W + 0.012, 0.04, D + 0.012, 0.09, [0, y0 + 0.02, 0], 3), 'paintDk');
+    const { W, D } = TABLE, H = 0.3, y0 = 0.04;
+    p.add(rbox(W, H, D, 0.1, [0, y0, 0], 4), 'enamel');
+    p.add(rbox(W + 0.012, 0.04, D + 0.012, 0.09, [0, y0 + 0.02, 0], 3), 'enamelDk');
+    // a black epoxy work top set into the enamel, as on a lab bench
+    p.add(rbox(W - 0.34, 0.014, D - 0.34, 0.006, [0, y0 + H - 0.004, 0]), 'epoxy');
     const gi = 0.12, gy = y0 + H - 0.001;
     for (const [w, d, x, z] of [[W - 2 * gi, 0.01, 0, D / 2 - gi], [W - 2 * gi, 0.01, 0, -D / 2 + gi], [0.01, D - 2 * gi, W / 2 - gi, 0], [0.01, D - 2 * gi, -W / 2 + gi, 0]])
       p.add(rbox(w, 0.005, d, 0.002, [x, gy, z]), 'paintDk');

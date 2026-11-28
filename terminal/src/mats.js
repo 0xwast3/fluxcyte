@@ -36,12 +36,20 @@ function tileNoise(n, cells, seed) {
 }
 
 const N = 256;
-const n1 = tileNoise(N, 8, 3), n2 = tileNoise(N, 32, 7), n3 = tileNoise(N, 64, 11);
+const n1 = tileNoise(N, 8, 3), n2 = tileNoise(N, 32, 7), n3 = tileNoise(N, 64, 11), n4 = tileNoise(N, 128, 13), n5 = tileNoise(N, 16, 17);
 const br = rng(21), rows = Array.from({ length: N }, () => br());
 export const TEX = {
   grunge: dataTex(N, (x, y) => 0.72 + 0.18 * n1(x, y) + 0.1 * n2(x, y)),
   brushed: dataTex(N, (x, y) => 0.55 + 0.3 * rows[y] * (0.6 + 0.4 * n3(x, y)) + 0.15 * n1(x, y), [1, 4]),
-  speckle: dataTex(N, (x, y) => 0.5 + 0.5 * (n3(x, y) - 0.5) + 0.25 * (n2(x, y) - 0.5))
+  speckle: dataTex(N, (x, y) => 0.5 + 0.5 * (n3(x, y) - 0.5) + 0.25 * (n2(x, y) - 0.5)),
+  // orange peel of sprayed enamel: soft round dimples at two sizes
+  peel: dataTex(N, (x, y) => 0.5 + 0.32 * (n3(x, y) - 0.5) + 0.22 * (n4(x, y) - 0.5) + 0.1 * (n2(x, y) - 0.5), [3, 3]),
+  // sand cast iron under paint: a coarse grain with a few pits
+  cast: dataTex(N, (x, y) => 0.5 + 0.45 * (n4(x, y) - 0.5) + 0.25 * (n3(x, y) - 0.5) - (n4(x * 3 % N, y * 3 % N) > 0.86 ? 0.25 : 0), [2, 2]),
+  // wear: lighter at random patches, for the roughness of painted parts that get handled
+  wear: dataTex(N, (x, y) => 0.62 + 0.22 * n5(x, y) + 0.16 * n2(x, y)),
+  // perforated sheet: a staggered grid of holes
+  perf: dataTex(N, (x, y) => { const cx = (x % 16) - 8, cy = (y % 16) - 8, ox = ((x + 8) % 16) - 8, oy = ((y + 8) % 16) - 8; return Math.min(Math.hypot(cx, cy), Math.hypot(ox, oy)) < 3.6 ? 0.08 : 0.82 + 0.1 * n2(x, y); }, [6, 6])
 };
 
 const BAYER = `
@@ -109,6 +117,25 @@ const DEF = {
   foam:      () => new THREE.MeshPhysicalMaterial({ color: '#f3f5f6', roughness: 0.86, metalness: 0, bumpMap: TEX.speckle, bumpScale: 0.08, sheen: 0.4, sheenColor: '#dfe9f2', sheenRoughness: 0.6 }),
   frost:     () => new THREE.MeshPhysicalMaterial({ color: '#eef5fb', roughness: 0.62, metalness: 0, bumpMap: TEX.speckle, bumpScale: 0.2, sheen: 1, sheenColor: '#cfe4ff', sheenRoughness: 0.4 }),
   ln2:       () => new THREE.MeshPhysicalMaterial({ color: '#b9d6ee', roughness: 0.06, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  // the instrument: sprayed enamel, painted cast iron, anodised and brushed metal, perforated steel, cables
+  epoxy:     () => new THREE.MeshPhysicalMaterial({ color: '#2b3036', roughness: 0.5, metalness: 0, clearcoat: 0.45, clearcoatRoughness: 0.3, roughnessMap: TEX.wear, bumpMap: TEX.speckle, bumpScale: 0.35 }),
+  enamel:    () => new THREE.MeshPhysicalMaterial({ color: '#e3e6e9', roughness: 0.36, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.22, roughnessMap: TEX.wear, bumpMap: TEX.peel, bumpScale: 0.6 }),
+  enamelDk:  () => new THREE.MeshPhysicalMaterial({ color: '#30363d', roughness: 0.42, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.25, roughnessMap: TEX.wear, bumpMap: TEX.peel, bumpScale: 0.6 }),
+  castPaint: () => new THREE.MeshPhysicalMaterial({ color: '#56616c', roughness: 0.62, metalness: 0.05, clearcoat: 0.25, clearcoatRoughness: 0.4, roughnessMap: TEX.wear, bumpMap: TEX.cast, bumpScale: 1.4 }),
+  accent:    () => new THREE.MeshPhysicalMaterial({ color: '#0e9fc0', roughness: 0.3, metalness: 0.65, clearcoat: 0.5, clearcoatRoughness: 0.15, roughnessMap: TEX.brushed }),
+  blackAnod: () => new THREE.MeshStandardMaterial({ color: '#1c2026', roughness: 0.42, metalness: 0.55, roughnessMap: TEX.brushed }),
+  stainless: () => new THREE.MeshStandardMaterial({ color: '#b9c0c7', roughness: 0.3, metalness: 1, roughnessMap: TEX.brushed }),
+  perf:      () => new THREE.MeshStandardMaterial({ color: '#c2c8ce', roughness: 0.4, metalness: 0.9, map: TEX.perf, roughnessMap: TEX.perf, bumpMap: TEX.perf, bumpScale: 1.2 }),
+  safety:    () => new THREE.MeshPhysicalMaterial({ color: '#f1bf18', roughness: 0.42, metalness: 0, clearcoat: 0.4, bumpMap: TEX.peel, bumpScale: 0.4 }),
+  redPaint:  () => new THREE.MeshPhysicalMaterial({ color: '#d4232c', roughness: 0.3, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.1 }),
+  cableBlue: () => new THREE.MeshPhysicalMaterial({ color: '#1f5fd0', roughness: 0.5, metalness: 0, clearcoat: 0.3, bumpMap: TEX.speckle, bumpScale: 0.2 }),
+  cableRed:  () => new THREE.MeshPhysicalMaterial({ color: '#c42831', roughness: 0.5, metalness: 0, clearcoat: 0.3, bumpMap: TEX.speckle, bumpScale: 0.2 }),
+  cableYel:  () => new THREE.MeshPhysicalMaterial({ color: '#e0b21c', roughness: 0.5, metalness: 0, clearcoat: 0.3, bumpMap: TEX.speckle, bumpScale: 0.2 }),
+  cableGrey: () => new THREE.MeshPhysicalMaterial({ color: '#7a838c', roughness: 0.55, metalness: 0, clearcoat: 0.2, bumpMap: TEX.speckle, bumpScale: 0.2 }),
+  silicone:  () => new THREE.MeshPhysicalMaterial({ color: '#f2c9e4', roughness: 0.32, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.1, sheen: 0.4, sheenColor: '#ffd8f0' }),
+  liquidMag: () => new THREE.MeshPhysicalMaterial({ color: '#ff2a9c', emissive: '#b0105e', emissiveIntensity: 0.55, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  liquidCy:  () => new THREE.MeshPhysicalMaterial({ color: '#1ed2ff', emissive: '#0a7aa6', emissiveIntensity: 0.55, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  lensGlass: () => new THREE.MeshPhysicalMaterial({ color: '#0b1220', roughness: 0.04, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, iridescence: 0.6, iridescenceIOR: 1.5 }),
   bead:      () => new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.35, metalness: 0, clearcoat: 0.6, sheen: 0.5 })
 };
 let MESH = null;

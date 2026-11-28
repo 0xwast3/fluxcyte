@@ -1,12 +1,12 @@
-// four textbook drawings under the model, sepia line art on old cream stock, each moving with the loop:
+// four textbook drawings under the model, clean line art on white cards with a dot grid, each moving with the loop:
 // flux pinned in the disc, the track from above, a nuclear pore, ATP synthase turning
 import { pathAt, CUP, GLOBE } from './model.js';
 const NS = 'http://www.w3.org/2000/svg';
-// sepia ink on cream for the page; tools/plates.mjs swaps in a clean modern set for the repo pictures
-export const SEPIA = { INK: '#2B2520', MUTED: '#6E6253', SUBTLE: '#9A8C76', LINE: '#D6C7A4', FILL: '#EADFC3', FILL2: '#E3D5B4', LIGHT: '#F8F0DD', HOT: '#D13A3F' };
+// clean ink on white, Primer greys and the teal of the mark; the page and the repo pictures use the same set
+export const CLEAN = { INK: '#1F2328', MUTED: '#656D76', SUBTLE: '#A0A8B2', LINE: '#D0D7DE', FILL: '#F6F8FA', FILL2: '#E4F5F9', LIGHT: '#FFFFFF', HOT: '#0EA5C6' };
 let INK, MUTED, SUBTLE, LINE, FILL, FILL2, LIGHT, HOT;
 export function useTheme(t) { ({ INK, MUTED, SUBTLE, LINE, FILL, FILL2, LIGHT, HOT } = t); }
-useTheme(SEPIA);
+useTheme(CLEAN);
 const f1 = (v) => +v.toFixed(2);
 const TAU = Math.PI * 2, W25 = TAU / 25;
 function smoothPath(pts, close) {

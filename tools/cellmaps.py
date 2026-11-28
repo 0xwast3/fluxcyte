@@ -19,14 +19,18 @@ back = np.isin(lab, list(edge))
 mask = (~back).astype(np.float32)
 mask = nd.binary_opening(mask > 0.5, iterations=1).astype(np.float32)
 mask = nd.gaussian_filter(mask, 0.9)
-Image.fromarray((np.clip(mask, 0, 1) * 255).astype(np.uint8)).save(f'{out}/mask.png', optimize=True)
 # colour: fill the background with the rim colour nearby so mip maps do not bleed white
 col = a.copy()
 idx = nd.distance_transform_edt(back, return_distances=False, return_indices=True)
 col = col[idx[0], idx[1]]
-Image.fromarray((col * 255).astype(np.uint8)).save(f'{out}/cell.webp', quality=90, method=6)
+# the colour at 2048, upscaled with Lanczos and sharpened a touch, so a close zoom stays crisp
+BIG = 2048
+cim = Image.fromarray((col * 255).astype(np.uint8)).resize((BIG, BIG), Image.LANCZOS)
+cim = cim.filter(ImageFilter.UnsharpMask(radius=1.6, percent=55, threshold=2))
+cim.save(f'{out}/cell.webp', quality=90, method=6)
+Image.fromarray((mask * 255).astype(np.uint8)).resize((BIG, BIG), Image.LANCZOS).save(f'{out}/mask.png', optimize=True)
 # --- depth at 512
-M = 512
+M = 1024
 small = np.asarray(im.resize((M, M), Image.LANCZOS)).astype(np.float32) / 255
 ys, xs = np.mgrid[0:M, 0:M]
 X = (xs + 0.5) / M * 2 - 1; Y = 1 - (ys + 0.5) / M * 2
@@ -65,11 +69,15 @@ z[R > 1.06] = z[R > 1.06].min()
 zmin, zmax = float(z.min()), float(z.max())
 print('depth range', zmin, zmax)
 Image.fromarray(((z - zmin) / (zmax - zmin) * 255).astype(np.uint8)).save(f'{out}/depth.png', optimize=True)
-# normals in tangent space of a 2 x 2 plane
-d = 2 / M
-gy, gx = np.gradient(z, d)                              # rows go down the picture, so y flips
-nx, ny, nzz = -gx, gy, np.ones_like(z)
+# normals in tangent space of a 2 x 2 plane, at 2048: the designed depth for the big shapes, plus the
+# picture's own fine detail (every speck, bead and fold stands up a little) so a close zoom has crisp relief
+zb = np.asarray(Image.fromarray(z.astype(np.float32)).resize((BIG, BIG), Image.BICUBIC))
+lb = np.asarray(cim.convert('L')).astype(np.float32) / 255
+zb = zb + 0.0035 * (nd.gaussian_filter(lb, 0.8) - nd.gaussian_filter(lb, 3.5)) + 0.004 * (nd.gaussian_filter(lb, 3.5) - nd.gaussian_filter(lb, 12))
+d = 2 / BIG
+gy, gx = np.gradient(zb, d)                              # rows go down the picture, so y flips
+nx, ny, nzz = -gx, gy, np.ones_like(zb)
 L = np.sqrt(nx ** 2 + ny ** 2 + nzz ** 2)
 nrm = np.stack([nx / L, ny / L, nzz / L], -1) * 0.5 + 0.5
-Image.fromarray((nrm * 255).astype(np.uint8)).save(f'{out}/normal.jpg', quality=92)
+Image.fromarray((nrm * 255).astype(np.uint8)).save(f'{out}/normal.webp', quality=92, method=6)
 print('set DEPTH in terminal/src/cell.js to', round(zmax - zmin, 4))

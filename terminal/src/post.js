@@ -97,7 +97,7 @@ void main(){
   vec3 srgb = toSRGB(col);
   vec2 q = vUv - 0.5; q.x *= uAspect;
   vec2 e = vec2(0.5*uAspect, 0.5) - abs(q);
-  float win = mix(1., smoothstep(0., 0.16, min(e.x, e.y)), uWindow);
+  float win = mix(1., smoothstep(0., 0.09, min(e.x, e.y)), uWindow);
   vec3 outc = mix(vec3(1.), srgb, a * win);
   vec3 b = (texture2D(tB0, vUv).rgb*0.3 + texture2D(tB1, vUv).rgb*0.4 + texture2D(tB2, vUv).rgb*0.5 + texture2D(tB3, vUv).rgb*0.5 + texture2D(tB4, vUv).rgb*0.5) * win;
   outc = 1. - (1. - outc) * (1. - clamp(toSRGB(b) * uBloom, 0., 1.));

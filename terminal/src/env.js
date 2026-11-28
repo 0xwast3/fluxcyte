@@ -37,10 +37,10 @@ export function studio(renderer, scene, o = {}) {
   key.position.set(8.5, 17, 11.5);
   key.target.position.set(0, 1.2, 0);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(4096, 4096);
   const sc = key.shadow.camera;
-  sc.left = -5.6; sc.right = 5.6; sc.top = 4.8; sc.bottom = -4.2; sc.near = 6; sc.far = 40;
-  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 3.5;
+  sc.left = -6.6; sc.right = 6.6; sc.top = 6.2; sc.bottom = -5.0; sc.near = 4; sc.far = 46;
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.018; key.shadow.radius = 4;
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(new THREE.Color(0.86, 0.91, 1), o.rim ?? 0.75);
   rim.position.set(-13, 9, -9); rim.target.position.set(0, 1.8, 0);

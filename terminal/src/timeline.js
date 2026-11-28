@@ -30,25 +30,25 @@ export function calloutVis(t, i) {
   return t > 24 ? 1 - sm(jr(t, 24.35, 24.85)) : sm(jr(t, 0.9 + i * 0.09, 1.25 + i * 0.09));
 }
 
-// ----- the camera: [target x, y, z, azimuth°, elevation°, distance, offset right, offset up, follow, lens°]
+// ----- the camera: [target x, y, z, azimuth°, elevation°, distance, offset right, offset up, follow, lens°, roll°]
 // follow 1: the target is an offset from the globe and rides with it; follow 0: a fixed point in the room.
-// lens: the vertical field of view, so a station can zoom as well as move in
-const P = (t, az, el, d, ox = 0, oy = 0, f = 0, fov = 18) => [t[0], t[1], t[2], az, el, d, ox, oy, f, fov];
-export const HERO = P([0, 1.42, 0.2], 90, 17, 16.9);
-const HERO_IN = P([0, 1.42, 0.2], 88.4, 16.6, 16.6);
-const HERO_OUT = P([0, 1.42, 0.2], 91.4, 17.3, 17.1);
-const WIDE = P([-0.9, 1.3, 0.2], 122, 22, 16.6);
-const WIDE2 = P([-0.5, 1.36, 0.3], 108, 20, 16.9);
+// lens: the vertical field of view, so a zoom can be a zoom and not only a move; roll tilts the frame
+const P = (t, az, el, d, ox = 0, oy = 0, f = 0, fov = 18, roll = 0) => [t[0], t[1], t[2], az, el, d, ox, oy, f, fov, roll];
+export const HERO = P([0, 1.75, -0.3], 90, 15, 20.2);
+const HERO_IN = P([0, 1.75, -0.3], 88.8, 14.7, 19.9);
+const HERO_OUT = P([0, 1.75, -0.3], 91.2, 15.3, 20.4);
+const WIDE = P([-0.7, 1.55, 0.1], 120, 19, 17.6);
+const WIDE2 = P([-0.4, 1.65, -0.1], 104, 17, 18.8);
 // on the far bend the camera dives onto the cup: the disc, the frost, the vapour, the colour on the magnets
-const CUP_IN = P([0, -1.2, 0], 128, 13, 8.8, 0, 0, 1, 15);
+const CUP_IN = P([0, -1.2, 0], 128, 13, 8.6, 0, 0, 1, 15, -2);
 export const P9 = P;
-const creep = (p, k) => p.map((v, i) => (i === 5 ? v * (1 - 0.05 * k) : i === 3 ? v - 3 * k : i === 4 ? v + 0.8 * k : i === 9 ? v - 0.6 * k : v));
-// each station: in wide beside the globe, a zoom onto its organelle, a slow creep closer, then out on the bar
+// each station: in beside the globe, a punch onto its organelle, a settle, an orbit and a roll while it
+// creeps closer, then out on the bar
 export function makeCamera(stations) {
   const K = [[0, HERO], [0.4, HERO_IN]];
   STATIONS.forEach(([a, b], i) => {
-    const { wide, close } = stations[i];
-    K.push([a + 0.12, wide], [a + 1.3, close], [b - 0.42, creep(close, 1)]);
+    const s = stations[i];
+    K.push([a + 0.1, s.wide], [a + 0.66, s.punch], [a + 1.08, s.settle], [b - 0.34, s.creep]);
   });
   K.push([18.9, WIDE], [20.35, CUP_IN], [21.7, WIDE2], [23.9, HERO_OUT], [25, HERO]);
   // one turn of the loop either side, so the spline runs through the seam without a kink

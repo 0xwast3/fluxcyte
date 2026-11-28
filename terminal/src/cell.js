@@ -7,12 +7,14 @@ import * as THREE from 'three';
 import cellMap from '../assets/cell/cell.webp';
 import maskMap from '../assets/cell/mask.png';
 import depthMap from '../assets/cell/depth.png';
-import normalMap from '../assets/cell/normal.jpg';
+import normalMap from '../assets/cell/normal.webp';
 import FEAT from '../assets/cell/features.json';
+import { WARP, warpGLSL, moveOrganelles } from './warp.js';
+import { buildMicro, updateMicro, depthReader } from './micro.js';
 
 const TAU = Math.PI * 2;
 const W = (k) => (TAU * k) / 25;          // angular speed that closes on the 25 s loop after k turns
-const DEPTH = 0.3605;                     // relief height, printed by tools/cellmaps.py
+const DEPTH = 0.3626;                     // relief height, printed by tools/cellmaps.py
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -37,6 +39,9 @@ function rampTexture() {
 
 // ---------- shared motion: time, the colour flow, the sweep of light ----------
 export const CU = { uTime: { value: 0 }, uFlow: { value: 0 }, uSweep: { value: -99 }, uRamp: { value: rampTexture() } };
+// what the molecular layer shares with the rest: the clock, the colours, the band of light and the two lights
+const MU = { uTime: CU.uTime, uRamp: CU.uRamp, uSweep: CU.uSweep,
+  uKey: { value: new THREE.Vector3(8.5, 17, 11.5).normalize() }, uRimL: { value: new THREE.Vector3(-13, 9, -9).normalize() } };
 const HEAD = `
   varying vec3 vLP; varying vec3 vWP;
   uniform float uTime; uniform float uFlow; uniform float uSweep; uniform sampler2D uRamp;
@@ -83,63 +88,6 @@ function living(mat, o = {}) {
   return mat;
 }
 const phys = (p, o) => living(new THREE.MeshPhysicalMaterial({ roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, ...p }), o);
-
-// the organelles move against each other: each one slides, turns or swells a little on its own, the
-// nucleus swirls, a wave runs along the ER, the cytoplasm shivers. The picture is pulled along with them
-// (the maps are read through a warp), so it stays the picture. Every motion is zero at t = 0, so the first
-// frame is the picture exactly, and every period divides 25 s.
-const f4 = (v) => v.toFixed(4);
-export const WARP = {
-  mito: FEAT.mito.map(() => new THREE.Vector4(0, 0, 0, 0)),
-  ves: FEAT.vesicles.map(() => new THREE.Vector2()),
-  gol: new THREE.Vector4(0, 0, 0, 1),
-  nuc: new THREE.Vector4(0, 0, 0, 0)
-};
-function warpGLSL() {
-  let g = `uniform vec4 uMito[${FEAT.mito.length}]; uniform vec2 uVes[${FEAT.vesicles.length}]; uniform vec4 uGol; uniform vec4 uNuc;
-  vec2 rot2(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
-  float ellW(vec2 p, vec2 c, vec2 ab, float th, float a, float b){ vec2 d = rot2(p - c, -th) / ab; return 1. - smoothstep(a, b, length(d)); }
-  vec2 warp(vec2 p){ vec2 s = p; float w; vec2 c;\n`;
-  FEAT.mito.forEach(([x, y, L, wd, ang], i) => {
-    g += `  c = vec2(${f4(x)}, ${f4(y)}); w = ellW(p, c, vec2(${f4(L / 2)}, ${f4(wd / 2)}), ${f4(ang * Math.PI / 180)}, 0.8, 1.75);
-    s += w * (c + rot2(p - c - uMito[${i}].xy, -uMito[${i}].z) - p);\n`;
-  });
-  FEAT.vesicles.forEach(([x, y, r], i) => {
-    g += `  w = 1. - smoothstep(${f4(r * 1.05)}, ${f4(r * 2.1)}, length(p - vec2(${f4(x)}, ${f4(y)}))); s -= w * uVes[${i}];\n`;
-  });
-  const [gx, gy, gl, gw, ga] = FEAT.golgi, [nx, ny, nr] = FEAT.nucleus;
-  g += `  c = vec2(${f4(gx)}, ${f4(gy)}); w = ellW(p, c, vec2(${f4(gl)}, ${f4(gw)}), ${f4(ga * Math.PI / 180)}, 0.8, 1.6);
-    s += w * (c + rot2(p - c - uGol.xy, -uGol.z) / uGol.w - p);
-  c = vec2(${f4(nx)}, ${f4(ny)});
-  { float dn = length(p - c);
-    w = 1. - smoothstep(${f4(nr * 0.85)}, ${f4(nr * 1.35)}, dn);
-    float tw = uNuc.z * pow(max(0., 1. - dn / ${f4(nr)}), 2.);
-    s += w * (c + rot2(p - c - uNuc.xy, -tw) - p);
-    vec2 rr = p - c; float a = atan(rr.y, rr.x);
-    float wr = smoothstep(${f4(nr)}, ${f4(nr * 1.35)}, dn) * (1. - smoothstep(0.58, 0.74, length(p)));
-    float ph = a * 5. + dn * 18.;
-    s += wr * normalize(vec2(-rr.y, rr.x) + 1e-5) * 0.013 * (sin(ph - uTime * ${W(5).toFixed(5)}) - sin(ph));
-    s += wr * normalize(rr + 1e-5) * 0.006 * (sin(a * 3. - uTime * ${W(4).toFixed(5)}) - sin(a * 3.)); }
-  { float k = 1. - smoothstep(0.62, 0.8, length(p));
-    s += k * 0.0028 * vec2(sin(p.y * 37. + uTime * ${W(15).toFixed(5)}) - sin(p.y * 37.), cos(p.x * 41. - uTime * ${W(13).toFixed(5)}) - cos(p.x * 41.)); }
-  return s; }\n`;
-  return g;
-}
-const sn = Math.sin;
-// where every organelle is at time t: offsets in the cell's own units, the same ones the glass follows
-function moveOrganelles(t) {
-  FEAT.mito.forEach(([, , , , ang], i) => {
-    const th = ang * Math.PI / 180, sg = i % 2 ? 1 : -1;
-    const along = 0.045 * sg * sn(W(2 + (i % 2)) * t), side = 0.018 * sn(W(4 + i) * t);
-    WARP.mito[i].set(Math.cos(th) * along - Math.sin(th) * side, Math.sin(th) * along + Math.cos(th) * side, 0.13 * sg * sn(W(3) * t), 0);
-  });
-  FEAT.vesicles.forEach(([, , r], j) => {
-    const a = 0.03 - r * 0.15;
-    WARP.ves[j].set(a * sn(W(3 + (j % 3)) * t + 0) * (j % 2 ? 1 : -1), a * sn(W(2 + (j % 4)) * t));
-  });
-  WARP.gol.set(0.018 * sn(W(2) * t), 0.016 * sn(W(3) * t), 0.09 * sn(W(2) * t), 1 + 0.06 * sn(W(5) * t));
-  WARP.nuc.set(0.012 * sn(W(1) * t), 0.01 * sn(W(2) * t), 0.42 * sn(W(2) * t), 0);
-}
 
 // the relief: the picture as light, real normals for the gloss, colour flowing round the rim
 function reliefMaterial(T) {
@@ -253,8 +201,11 @@ export function buildCell(T) {
   const r = rng(77);
 
   // the face: the picture on its relief
-  live.face = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 400, 400), reliefMaterial(T));
+  live.face = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 480, 480), reliefMaterial(T));
   inner.add(live.face);
+  // the molecular layer on top of the picture
+  live.micro = buildMicro(MU, depthReader(T.depth.image, DEPTH), rimHue);
+  inner.add(live.micro.group);
   // the back half: the membrane of the picture wraps on round the back, band after band
   inner.add(new THREE.Mesh(bowlGeo(0.925, 0.84), backMaterial(T)));
 
@@ -316,12 +267,16 @@ export function updateCell(cell, t, flow, pxPerUnit) {
   CU.uTime.value = t;
   CU.uFlow.value = flow;
   // the cell turns a little inside the drop
-  cell.inner.rotation.z = 0.05 * Math.sin(W(1) * t);
-  cell.inner.rotation.x = 0.035 * Math.sin(W(2) * t + 1);
-  cell.inner.rotation.y = 0.045 * Math.sin(W(1) * t + 2);
+  cell.inner.rotation.z = 0.2 * Math.sin(W(2) * t);
+  cell.inner.rotation.x = 0.06 * Math.sin(W(4) * t + 1);
+  cell.inner.rotation.y = 0.07 * Math.sin(W(3) * t + 2);
+  // a kick on every bar: the cell swells a little and settles, in time with the drums
+  const x = (t % 2.5) / 0.07, kick = x * Math.exp(1 - x);
+  cell.inner.scale.setScalar(1 + 0.03 * kick);
   L.specks.material.uniforms.uPx.value = pxPerUnit;
   // the glass over each vesicle bobs on its own small orbit
   moveOrganelles(t);
+  updateMicro(L.micro, t);
   const VS = L.ves;
   VS.VS.forEach(([x, y, rad], j) => {
     const a = W(2 + (j % 3)) * t + j * 1.7, o = WARP.ves[j];

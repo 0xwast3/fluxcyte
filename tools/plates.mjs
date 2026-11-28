@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The four drawings from under the 3D panel, redrawn clean for the repo: white stock, Primer greys, the teal of the mark.
+// The four drawings from under the 3D panel, for the repo: the same white cards with a light blue dot grid as on the page.
 // Same code as the page (terminal/src/figures.js), only the palette is swapped, and the same clock drives them.
 //
 //   node tools/plates.mjs              # docs/media/fig-1.png ... fig-4.png, fig-N.svg and fig-N.gif (the 25 s loop)
@@ -18,7 +18,7 @@ const argv = process.argv.slice(2);
 const AT = argv.includes('--at') ? Number(argv[argv.indexOf('--at') + 1]) : 13.9;
 const FPS = 12, CARD = 480;
 
-const MODERN = { INK: '#1F2328', MUTED: '#656D76', SUBTLE: '#A0A8B2', LINE: '#D0D7DE', FILL: '#F6F8FA', FILL2: '#E4F5F9', LIGHT: '#FFFFFF', HOT: '#0EA5C6' };
+
 const CAPTIONS = [
   ['Flux pinned in the disc.', '1 superconductor, 2 vortex, 3 pinning site, 4 magnet, 5 field line.'],
   ['The track from above.', '1 magnet lane, 2 steel strip, 3 cup under the globe, 4 vapour, 5 dewar.'],
@@ -30,9 +30,9 @@ const src = path.join(ROOT, 'terminal', 'src');
 const app = (await esbuild.build({
   stdin: {
     resolveDir: src, contents: `
-      import { useTheme, buildFigures, updateFigures } from './figures.js';
+      import { useTheme, buildFigures, updateFigures, CLEAN } from './figures.js';
       import { stationAt, lapAt } from './timeline.js';
-      useTheme(${JSON.stringify(MODERN)});
+      useTheme(CLEAN);
       const F = buildFigures(document);
       const scan = (t) => { const p = (((t - 0.6) % 5) + 5) % 5; return p < 3.4 ? -0.06 + 1.4 * p / 3.4 : 9; };
       window.__seek = (t) => updateFigures(F, t, stationAt(t), lapAt(t), scan(Math.max(0, t - 0.5)));
@@ -48,7 +48,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>
 body{background:#fff;padding:20px;display:grid;grid-template-columns:repeat(2,${CARD}px);gap:20px;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
 .figc{width:${CARD}px;background:#fff;border:1px solid #D0D7DE}
 .figc .draw{padding:14px 10px 6px;border-bottom:1px solid #D0D7DE;
-  background:radial-gradient(circle,#DCE1E6 .9px,transparent 1.1px) 7px 7px/14px 14px,linear-gradient(#FFFFFF,#FAFBFC)}
+  background:radial-gradient(circle,#A9D9EC .9px,transparent 1.2px) 7px 7px/14px 14px,linear-gradient(#FFFFFF,#F7FBFD)}
 .figc svg{display:block;width:100%;height:auto;aspect-ratio:200/150}
 .figc p{padding:12px 16px 14px;height:68px;font:400 13px/20px Inter;color:#656D76}
 .figc p b{font-weight:600;color:#1F2328}
