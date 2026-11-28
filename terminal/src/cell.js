@@ -84,6 +84,63 @@ function living(mat, o = {}) {
 }
 const phys = (p, o) => living(new THREE.MeshPhysicalMaterial({ roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, ...p }), o);
 
+// the organelles move against each other: each one slides, turns or swells a little on its own, the
+// nucleus swirls, a wave runs along the ER, the cytoplasm shivers. The picture is pulled along with them
+// (the maps are read through a warp), so it stays the picture. Every motion is zero at t = 0, so the first
+// frame is the picture exactly, and every period divides 25 s.
+const f4 = (v) => v.toFixed(4);
+export const WARP = {
+  mito: FEAT.mito.map(() => new THREE.Vector4(0, 0, 0, 0)),
+  ves: FEAT.vesicles.map(() => new THREE.Vector2()),
+  gol: new THREE.Vector4(0, 0, 0, 1),
+  nuc: new THREE.Vector4(0, 0, 0, 0)
+};
+function warpGLSL() {
+  let g = `uniform vec4 uMito[${FEAT.mito.length}]; uniform vec2 uVes[${FEAT.vesicles.length}]; uniform vec4 uGol; uniform vec4 uNuc;
+  vec2 rot2(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+  float ellW(vec2 p, vec2 c, vec2 ab, float th, float a, float b){ vec2 d = rot2(p - c, -th) / ab; return 1. - smoothstep(a, b, length(d)); }
+  vec2 warp(vec2 p){ vec2 s = p; float w; vec2 c;\n`;
+  FEAT.mito.forEach(([x, y, L, wd, ang], i) => {
+    g += `  c = vec2(${f4(x)}, ${f4(y)}); w = ellW(p, c, vec2(${f4(L / 2)}, ${f4(wd / 2)}), ${f4(ang * Math.PI / 180)}, 0.8, 1.75);
+    s += w * (c + rot2(p - c - uMito[${i}].xy, -uMito[${i}].z) - p);\n`;
+  });
+  FEAT.vesicles.forEach(([x, y, r], i) => {
+    g += `  w = 1. - smoothstep(${f4(r * 1.05)}, ${f4(r * 2.1)}, length(p - vec2(${f4(x)}, ${f4(y)}))); s -= w * uVes[${i}];\n`;
+  });
+  const [gx, gy, gl, gw, ga] = FEAT.golgi, [nx, ny, nr] = FEAT.nucleus;
+  g += `  c = vec2(${f4(gx)}, ${f4(gy)}); w = ellW(p, c, vec2(${f4(gl)}, ${f4(gw)}), ${f4(ga * Math.PI / 180)}, 0.8, 1.6);
+    s += w * (c + rot2(p - c - uGol.xy, -uGol.z) / uGol.w - p);
+  c = vec2(${f4(nx)}, ${f4(ny)});
+  { float dn = length(p - c);
+    w = 1. - smoothstep(${f4(nr * 0.85)}, ${f4(nr * 1.35)}, dn);
+    float tw = uNuc.z * pow(max(0., 1. - dn / ${f4(nr)}), 2.);
+    s += w * (c + rot2(p - c - uNuc.xy, -tw) - p);
+    vec2 rr = p - c; float a = atan(rr.y, rr.x);
+    float wr = smoothstep(${f4(nr)}, ${f4(nr * 1.35)}, dn) * (1. - smoothstep(0.58, 0.74, length(p)));
+    float ph = a * 5. + dn * 18.;
+    s += wr * normalize(vec2(-rr.y, rr.x) + 1e-5) * 0.013 * (sin(ph - uTime * ${W(5).toFixed(5)}) - sin(ph));
+    s += wr * normalize(rr + 1e-5) * 0.006 * (sin(a * 3. - uTime * ${W(4).toFixed(5)}) - sin(a * 3.)); }
+  { float k = 1. - smoothstep(0.62, 0.8, length(p));
+    s += k * 0.0028 * vec2(sin(p.y * 37. + uTime * ${W(15).toFixed(5)}) - sin(p.y * 37.), cos(p.x * 41. - uTime * ${W(13).toFixed(5)}) - cos(p.x * 41.)); }
+  return s; }\n`;
+  return g;
+}
+const sn = Math.sin;
+// where every organelle is at time t: offsets in the cell's own units, the same ones the glass follows
+function moveOrganelles(t) {
+  FEAT.mito.forEach(([, , , , ang], i) => {
+    const th = ang * Math.PI / 180, sg = i % 2 ? 1 : -1;
+    const along = 0.045 * sg * sn(W(2 + (i % 2)) * t), side = 0.018 * sn(W(4 + i) * t);
+    WARP.mito[i].set(Math.cos(th) * along - Math.sin(th) * side, Math.sin(th) * along + Math.cos(th) * side, 0.13 * sg * sn(W(3) * t), 0);
+  });
+  FEAT.vesicles.forEach(([, , r], j) => {
+    const a = 0.03 - r * 0.15;
+    WARP.ves[j].set(a * sn(W(3 + (j % 3)) * t + 0) * (j % 2 ? 1 : -1), a * sn(W(2 + (j % 4)) * t));
+  });
+  WARP.gol.set(0.018 * sn(W(2) * t), 0.016 * sn(W(3) * t), 0.09 * sn(W(2) * t), 1 + 0.06 * sn(W(5) * t));
+  WARP.nuc.set(0.012 * sn(W(1) * t), 0.01 * sn(W(2) * t), 0.42 * sn(W(2) * t), 0);
+}
+
 // the relief: the picture as light, real normals for the gloss, colour flowing round the rim
 function reliefMaterial(T) {
   const m = new THREE.MeshPhysicalMaterial({
@@ -92,9 +149,13 @@ function reliefMaterial(T) {
     displacementMap: T.depth, displacementScale: DEPTH, alphaMap: T.mask, alphaTest: 0.5, alphaToCoverage: true
   });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uTime: CU.uTime, uFlow: CU.uFlow, uSweep: CU.uSweep, uRamp: CU.uRamp });
+    Object.assign(sh.uniforms, { uTime: CU.uTime, uFlow: CU.uFlow, uSweep: CU.uSweep, uRamp: CU.uRamp,
+      uMito: { value: WARP.mito }, uVes: { value: WARP.ves }, uGol: { value: WARP.gol }, uNuc: { value: WARP.nuc } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLP; varying vec3 vWP; uniform float uTime;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLP; varying vec3 vWP; uniform float uTime;\n' + warpGLSL())
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+        { vec2 wuv = 0.5 + 0.5 * warp(uv * 2. - 1.);
+          vMapUv = wuv; vEmissiveMapUv = wuv; vNormalMapUv = wuv; vDisplacementMapUv = wuv; }`)
       .replace('#include <displacementmap_vertex>', `#include <displacementmap_vertex>
         { vec2 p = position.xy;
           // the nucleus breathes, a slow swell runs round the rim, the inside quivers a little
@@ -112,7 +173,9 @@ function reliefMaterial(T) {
           vec2 p = vLP.xy; float r = length(p), a = atan(p.y, p.x);
           float k = smoothstep(0.7, 0.86, r);
           vec3 h = rgb2hsv(max(c, 0.));
-          h.x = fract(h.x + k * (0.055 * sin(a * 2. - uTime * ${W(2).toFixed(5)}) + uFlow));
+          float q = dot(p, vec2(2.1, 1.3)) * 2.5;
+          h.x = fract(h.x + k * (0.055 * sin(a * 2. - uTime * ${W(2).toFixed(5)}) + uFlow)
+            + (1. - k) * 0.02 * (sin(q - uTime * ${W(3).toFixed(5)}) - sin(q)));
           return hsv2rgb(h);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -123,9 +186,12 @@ function reliefMaterial(T) {
           float L = dot(totalEmissiveRadiance, vec3(0.3, 0.59, 0.11));
           float tw = sin(uTime * ${W(20).toFixed(5)} + h3(floor(vLP * 140.)) * 6.2831);
           totalEmissiveRadiance *= 1. + 0.35 * smoothstep(0.55, 0.9, L) * tw;
+          // a glint crosses the cell every 5 s and lifts the colour under it
+          float gl = exp(-pow((dot(vLP.xy, vec2(0.83, 0.55)) - (-1.5 + 3. * fract(uTime / 5.))) / 0.16, 2.));
+          totalEmissiveRadiance += totalEmissiveRadiance * gl * 0.32 + ramp(dot(vLP.xy, vec2(0.5)) + uTime * 0.04) * gl * 0.05;
           totalEmissiveRadiance += (vec3(.75) + ramp(vWP.x * 0.35 + uFlow * 3.)) * sweep() * 0.75; }`);
   };
-  m.customProgramCacheKey = () => 'cell-relief';
+  m.customProgramCacheKey = () => 'cell-relief-warp';
   return m;
 }
 
@@ -255,11 +321,12 @@ export function updateCell(cell, t, flow, pxPerUnit) {
   cell.inner.rotation.y = 0.045 * Math.sin(W(1) * t + 2);
   L.specks.material.uniforms.uPx.value = pxPerUnit;
   // the glass over each vesicle bobs on its own small orbit
+  moveOrganelles(t);
   const VS = L.ves;
   VS.VS.forEach(([x, y, rad], j) => {
-    const a = W(2 + (j % 3)) * t + j * 1.7;
+    const a = W(2 + (j % 3)) * t + j * 1.7, o = WARP.ves[j];
     const base = 0.1 * Math.sqrt(Math.max(0, 1 - x * x - y * y)) + 0.02;
-    p3.set(x + 0.006 * Math.cos(a), y + 0.006 * Math.sin(a * 1.3 + j), base + rad * 0.15 + 0.008 * Math.sin(a + j));
+    p3.set(x + o.x, y + o.y, base + rad * 0.15 + 0.008 * Math.sin(a + j));
     const s = rad * 1.08;
     m4.compose(p3, q4, s3.set(s, s, s)); VS.shells.setMatrixAt(j, m4);
   });

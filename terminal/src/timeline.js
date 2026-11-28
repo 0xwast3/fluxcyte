@@ -30,21 +30,27 @@ export function calloutVis(t, i) {
   return t > 24 ? 1 - sm(jr(t, 24.35, 24.85)) : sm(jr(t, 0.9 + i * 0.09, 1.25 + i * 0.09));
 }
 
-// ----- the camera: [target x, y, z, azimuth°, elevation°, distance, offset right, offset up, follow]
-// follow 1: the target is an offset from the globe and rides with it; follow 0: a fixed point in the room
-const P = (t, az, el, d, ox = 0, oy = 0, f = 0) => [t[0], t[1], t[2], az, el, d, ox, oy, f];
+// ----- the camera: [target x, y, z, azimuth°, elevation°, distance, offset right, offset up, follow, lens°]
+// follow 1: the target is an offset from the globe and rides with it; follow 0: a fixed point in the room.
+// lens: the vertical field of view, so a station can zoom as well as move in
+const P = (t, az, el, d, ox = 0, oy = 0, f = 0, fov = 18) => [t[0], t[1], t[2], az, el, d, ox, oy, f, fov];
 export const HERO = P([0, 1.42, 0.2], 90, 17, 16.9);
 const HERO_IN = P([0, 1.42, 0.2], 88.4, 16.6, 16.6);
 const HERO_OUT = P([0, 1.42, 0.2], 91.4, 17.3, 17.1);
 const WIDE = P([-0.9, 1.3, 0.2], 122, 22, 16.6);
 const WIDE2 = P([-0.5, 1.36, 0.3], 108, 20, 16.9);
+// on the far bend the camera dives onto the cup: the disc, the frost, the vapour, the colour on the magnets
+const CUP_IN = P([0, -1.2, 0], 128, 13, 8.8, 0, 0, 1, 15);
 export const P9 = P;
-const drift = (p, k) => p.map((v, i) => (i === 5 ? v * (1 - 0.035 * k) : i === 3 ? v - 2.5 * k : i === 4 ? v + 0.6 * k : v));
-const ST = [[2.95, 4.85], [5.35, 7.35], [7.85, 9.85], [10.35, 12.35], [12.85, 14.85], [15.35, 17.2]];
-export function makeCamera(poses) {
+const creep = (p, k) => p.map((v, i) => (i === 5 ? v * (1 - 0.05 * k) : i === 3 ? v - 3 * k : i === 4 ? v + 0.8 * k : i === 9 ? v - 0.6 * k : v));
+// each station: in wide beside the globe, a zoom onto its organelle, a slow creep closer, then out on the bar
+export function makeCamera(stations) {
   const K = [[0, HERO], [0.4, HERO_IN]];
-  ST.forEach(([a, b], i) => { K.push([a, poses[i]], [b, drift(poses[i], 1)]); });
-  K.push([18.9, WIDE], [21.6, WIDE2], [23.9, HERO_OUT], [25, HERO]);
+  STATIONS.forEach(([a, b], i) => {
+    const { wide, close } = stations[i];
+    K.push([a + 0.12, wide], [a + 1.3, close], [b - 0.42, creep(close, 1)]);
+  });
+  K.push([18.9, WIDE], [20.35, CUP_IN], [21.7, WIDE2], [23.9, HERO_OUT], [25, HERO]);
   // one turn of the loop either side, so the spline runs through the seam without a kink
   const ext = [...K.slice(-3, -1).map(([t, p]) => [t - LOOP, p]), ...K, ...K.slice(1, 3).map(([t, p]) => [t + LOOP, p])];
   return monotone(ext);

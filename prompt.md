@@ -62,7 +62,8 @@ Look: anodised aluminium, chrome, nickel, graphite, foam, frost, rubber, PBR mat
 - Lay the picture on a densely subdivided plane displaced by the depth, with the normals for gloss and the picture as emitted light, so it reads exactly as drawn and still catches the light when it turns. Behind it, the back half of a sphere wearing the membrane band of the picture.
 - The cell turns in the globe to face the camera wherever it is, with a slow sway, so the picture always reads.
 - Add, in 3D: glass over every vesicle of the picture, bubbles on the surface, fine specks drifting in the medium.
-- Keep it alive: colour flows round the membrane, bright specks twinkle, the nucleus breathes, a slow swell runs round the rim.
+- Keep it alive: colour flows round the membrane and in a slow hue wave across the inside, a glint crosses the cell every 5 s, bright specks twinkle, the nucleus breathes, a slow swell runs round the rim.
+- Make the parts move against each other: read every map through a warp so the mitochondria slide and turn, the Golgi swells, the vesicles circle (their glass follows), the nucleus swirls, a wave runs along the ER and the cytoplasm shivers. Every motion is zero at t = 0, so the first frame is the picture exactly.
 - Use a neutral tone curve (Khronos PBR Neutral) so the colours stay as saturated as the picture.
 
 ## 6. The loop, 25 seconds, no explosions
@@ -71,12 +72,12 @@ Look: anodised aluminium, chrome, nickel, graphite, foam, frost, rubber, PBR mat
 |---|---|
 | 0 to 0.4 s | The whole track, the globe at the front, the cup already moving right. |
 | 0.4 to 2.5 s | A band of light runs down the whole model, and the colours of the cell pour round its membrane. |
-| 2.5 to 17.5 s | Six stations of 2.5 s: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. The camera rides along beside the globe, from outside the oval, and leans toward each part; the whole globe, the cup and the track behind it stay in frame. |
-| 17.5 to 22.5 s | The camera pulls back to a three quarter view while the cup leans through the far bend. A second band of light at the start. |
+| 2.5 to 17.5 s | Six stations of 2.5 s: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. The camera rides along beside the globe, from outside the oval. Each station starts wide (the whole globe, the cup and the track in frame), zooms onto its organelle with the lens (18° to 14.5°) and the distance together, creeps closer, then pops back out on the bar; the paper still shows past the edge of the cell. |
+| 17.5 to 22.5 s | The camera pulls back to a three quarter view while the cup leans through the far bend, dives onto the cup, the frost and the vapour, and pulls back out. A second band of light at the start. |
 | 22.5 to 25 s | Home along the front straight to the first frame. |
 
 - One clock, `t` from 0 to 25. Every period divides 25, so frame 24.999 meets frame 0.
-- The camera follows a monotone spline through its poses, with no overshoot. Each pose is either a fixed point in the room or an offset that rides with the globe, and the spline runs through the seam.
+- The camera follows a monotone spline through its poses, with no overshoot. Each pose is either a fixed point in the room or an offset that rides with the globe, carries its own field of view, and the spline runs through the seam.
 - A thin scan line in the colours of the membrane crosses the panel every 5 s.
 - Expose `window.__seek(t)` that renders exactly the frame at `t`, and read `?t=` and `?lock` from the address.
 

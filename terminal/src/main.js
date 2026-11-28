@@ -136,7 +136,12 @@ const camera = new THREE.PerspectiveCamera(18, FIG_W / FIG_H, 0.4, 80);
 const pipe = new Pipeline(renderer, CU.uRamp.value);
 // each station rides beside the globe and leans toward its organelle, the whole cell and the track round it in frame
 const lean = (k, w = 0.34) => { const a = cell.anchors[k]; return [-w * a.x * CELL_SCALE, -w * a.y * CELL_SCALE]; };
-const S = (k, az, el, d) => TL.P9([0, -0.12, 0], az, el, d, ...lean(k), 1);
+// wide: beside the globe, the whole cell and the track in frame; close: zoomed onto the organelle, the paper
+// still showing past the edge of the cell
+const S = (k, az, el, d) => ({
+  wide: TL.P9([0, -0.12, 0], az, el, d, ...lean(k, 0.3), 1, 18),
+  close: TL.P9([0, 0, 0], az - 8, el - 4, d * 0.84, ...lean(k, 0.62), 1, 14.5)
+});
 const camAt = TL.makeCamera([
   S('nucleus', 66, 18, 11.4),
   S('ribosomes', 34, 20, 11.2),
@@ -296,6 +301,7 @@ function frame(t) {
   camera.updateMatrix();
   camV.r.setFromMatrixColumn(camera.matrix, 0); camV.u.setFromMatrixColumn(camera.matrix, 1);
   camera.position.addScaledVector(camV.r, -(z[6] || 0)).addScaledVector(camV.u, -(z[7] || 0));
+  camera.fov = z[9] ?? 18;
   camera.near = Math.max(0.3, z[5] - 9); camera.far = z[5] + 16;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   // the cell turns in the medium to face whoever looks, with a slow sway
@@ -303,10 +309,10 @@ function frame(t) {
   const hx = camera.position.x - globeC.x, hz = camera.position.z - globeC.z, hy = camera.position.y - globeC.y;
   cell.group.rotation.y = Math.atan2(hx, hz) + 0.07 * Math.sin(W(5) * t);
   cell.group.rotation.x = -0.6 * Math.atan2(hy, Math.hypot(hx, hz)) + 0.03 * Math.sin(W(4) * t + 1);
-  const pxU = PH / (2 * Math.tan(9 * DEG));
+  const lens = Math.tan(camera.fov / 2 * DEG), pxU = PH / (2 * lens);
   updateCell(cell, t, TL.flowAt(t), pxU * CELL_SCALE);
   updateFog(fog, t, TL.lapAt, live.vent, pxU);
-  const win = sm(clamp((12.8 - z[5]) / 4));
+  const win = sm(clamp((12.8 - z[5] * lens / Math.tan(9 * DEG)) / 4));       // how close it looks, lens included
   updateCallouts(t, win);
   updateStatus(t);
   const sU = scanU(Math.max(0, t - 0.5));

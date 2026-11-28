@@ -49,7 +49,9 @@ Under the 3D panel, three plates count it live (bases read, ATP made, the gap un
 
 The cell is a picture made 3D. The reference art is laid on a relief that has the cell's real shape: a dome, the raised membrane at the rim, the nucleus as a sphere, the mitochondria, the Golgi and the vesicles standing out, and fine relief from the picture's own contrast. Seen from the front it is the picture one to one; turned, it catches the light like an object and has a back. In the globe it turns to face whoever looks, so the picture always reads.
 
-On top of the picture: colour that flows round the membrane, specks that twinkle, a nucleus that breathes, glass over every vesicle, bubbles on the surface and the medium drifting round it. `tools/cellmaps.py` builds every map from one image and one small file of where the parts sit (`terminal/assets/cell/features.json`), so another cell picture gives another cell.
+The parts of the cell move against each other: the mitochondria slide and turn, the Golgi swells, the vesicles circle, the nucleus swirls, a wave runs along the ER and the cytoplasm shivers. The picture is read through a warp that follows them, so it stays the picture, and on the first frame every part is exactly where it is drawn.
+
+On top of that: colour that flows round the membrane and across the inside, a glint that crosses the cell every 5 s, specks that twinkle, a nucleus that breathes, glass over every vesicle that moves with it, bubbles on the surface and the medium drifting round it. `tools/cellmaps.py` builds every map from one image and one small file of where the parts sit (`terminal/assets/cell/features.json`), so another cell picture gives another cell.
 
 ## The loop
 
@@ -57,8 +59,8 @@ On top of the picture: colour that flows round the membrane, specks that twinkle
 |---|---|
 | 0 to 0.4 s | The whole track in view, the globe at the front, the cup already moving. |
 | 0.4 to 2.5 s | A band of light runs down the model and the colours of the cell pour round its membrane. |
-| 2.5 to 17.5 s | Six stations of 2.5 s, riding along beside the globe: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. The track streams past behind it. |
-| 17.5 to 22.5 s | The camera pulls back while the cup leans through the far bend. A second band of light runs the length of the track. |
+| 2.5 to 17.5 s | Six stations of 2.5 s, riding along beside the globe: nucleus, ribosomes, rough ER, Golgi body, mitochondrion, membrane. Each one starts wide, zooms onto its organelle with the lens and the camera together, creeps closer, then pops back out on the bar. The track streams past behind it. |
+| 17.5 to 22.5 s | The camera pulls back while the cup leans through the far bend, dives onto the cup and the vapour, and pulls back out. A second band of light runs the length of the track. |
 | 22.5 to 25 s | Home along the front straight. The last frame meets the first, so the loop has no seam. |
 
 ![The six stations](docs/media/stations.png)
